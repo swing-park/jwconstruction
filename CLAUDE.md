@@ -147,6 +147,7 @@ public/
 - 이미지는 반드시 `next/image` 사용
 - UI 텍스트·주석은 한국어
 - 콘텐츠는 `src/data/`에서 import. `any` 금지
+- 새 페이지를 만들면 metadata에 `alternates: { canonical: "/경로" }`를 넣는다 (vercel.app 주소 중복 노출 방지)
 
 ## 반응형 규칙
 
@@ -234,6 +235,7 @@ mobile-first. 기본=모바일, `md:`=태블릿, `lg:`=PC
 - [x] 전역 `keywords` — 인테리어·리모델링·주거인테리어·공간디자인·공간설계·지역 키워드 포함
 - [x] 기본 `og:image` — `/images/hero/ogImg.png` (1200×630)
 - [x] 페이지별 `og:image` — 회사소개·포트폴리오 목록 3종·포트폴리오 상세(대표 사진 cover)
+- [x] 페이지별 canonical — `jwconstruction.vercel.app`과 내용이 같아 대표 주소를 `jwconstruction.co.kr`로 명시
 - [x] 전 페이지 description — 서울·경기·인천 전 지역 시공 키워드 반영
 - [x] 포트폴리오 상세 description — 160자 정리, `\n` 제거
 - [x] `ProjectSlider` — 메인 이미지 alt 텍스트 보강

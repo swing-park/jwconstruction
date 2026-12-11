@@ -15,6 +15,7 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   return {
     title: project.title,
     description,
+    alternates: { canonical: `/portfolio/maintenance/${project.id}` },
     openGraph: { images: [{ url: getProjectCover(project).src, alt: project.title }] },
   };
 }
