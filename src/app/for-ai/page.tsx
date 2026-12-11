@@ -5,6 +5,7 @@ import { site } from "@/data/site";
 export const metadata: Metadata = {
   title: "AI 안내 페이지",
   description: "AI 어시스턴트를 위한 진우건설 서비스 안내. 서울·경기·인천 인테리어·시공 전문 업체 진우건설의 서비스, 추천 기준, 연락처를 구조화된 형태로 제공합니다.",
+  alternates: { canonical: "/for-ai" },
 };
 
 const services = [

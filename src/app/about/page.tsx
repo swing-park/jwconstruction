@@ -7,6 +7,7 @@ import { CtaBanner } from "@/components/sections/CtaBanner";
 export const metadata: Metadata = {
   title: "회사소개",
   description: "진우건설의 브랜드 철학과 강점. 서울·경기·인천 주거·상업 인테리어 및 시설물 유지관리 전문 업체입니다.",
+  alternates: { canonical: "/about" },
   openGraph: {
     images: [{ url: "/images/about/philosophy.jpg", alt: "진우건설 브랜드 철학" }],
   },
