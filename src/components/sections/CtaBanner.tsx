@@ -7,7 +7,7 @@ export function CtaBanner() {
     <section className="relative bg-brand-dark section-padding overflow-hidden">
       {/* 배경 이미지 */}
       <Image
-        src="/images/placeholder/contact-section.png"
+        src="/images/placeholder/contact-section.jpg"
         alt="진우건설 시공현장"
         fill
         className="object-cover"

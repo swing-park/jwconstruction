@@ -7,7 +7,7 @@ export function Hero() {
     <section className="relative flex items-center justify-center min-h-screen bg-[#111111] overflow-hidden -mt-16 lg:-mt-20">
       {/* 배경 이미지 */}
       <Image
-        src="/images/hero/hero.png"
+        src="/images/hero/hero.jpg"
         alt="진우건설 히어로 이미지"
         fill
         className="object-cover"

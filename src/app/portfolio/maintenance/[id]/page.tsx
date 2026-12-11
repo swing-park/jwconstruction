@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { maintenanceProjects } from "@/data/projects";
+import { maintenanceProjects, getProjectCover } from "@/data/projects";
 import { ProjectDetail } from "@/components/sections/ProjectDetail";
 
 export function generateStaticParams() {
@@ -15,7 +15,7 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   return {
     title: project.title,
     description,
-    openGraph: { images: [{ url: project.thumbnail, alt: project.title }] },
+    openGraph: { images: [{ url: getProjectCover(project).src, alt: project.title }] },
   };
 }
 
