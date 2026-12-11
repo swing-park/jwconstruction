@@ -2,15 +2,35 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
+import type { ProjectImage } from "@/data/projects";
 
 interface Props {
-  images: string[];
+  images: ProjectImage[];
   title: string;
+}
+
+/** i번째 사진과 그 앞뒤 사진 번호 (처음과 끝은 이어짐) */
+function withNeighbors(i: number, length: number): number[] {
+  return [i, (i + 1) % length, (i - 1 + length) % length];
 }
 
 export function ProjectSlider({ images, title }: Props) {
   const [current, setCurrent] = useState(0);
   const thumbsRef = useRef<HTMLDivElement>(null);
+
+  // 보고 있는 사진과 앞뒤 사진만 불러온다. 한 번 불러온 사진은 그대로 둔다
+  const [loaded, setLoaded] = useState<Set<number>>(
+    () => new Set(withNeighbors(0, images.length)),
+  );
+  useEffect(() => {
+    setLoaded((prev) => {
+      const targets = withNeighbors(current, images.length);
+      if (targets.every((i) => prev.has(i))) return prev;
+      const next = new Set(prev);
+      targets.forEach((i) => next.add(i));
+      return next;
+    });
+  }, [current, images.length]);
 
   const prev = useCallback(() =>
     setCurrent((i) => (i - 1 + images.length) % images.length), [images.length]);
@@ -44,20 +64,22 @@ export function ProjectSlider({ images, title }: Props) {
     <div>
       {/* 메인 이미지 */}
       <div className="relative aspect-[4/3] md:aspect-[16/9] bg-brand-offwhite overflow-hidden">
-        {images.map((src, i) => (
+        {images.map((image, i) => (
           <div
             key={i}
             className={`absolute inset-0 transition-opacity duration-300 ${
               i === current ? "opacity-100 z-10" : "opacity-0 z-0"
             }`}
           >
-            <Image
-              src={src}
-              alt={`${title} 시공사례 ${i + 1}번째 이미지`}
-              fill
-              className="object-cover"
-              priority={i === 0}
-            />
+            {loaded.has(i) && (
+              <Image
+                src={image.src}
+                alt={`${title} 시공사례 ${i + 1}번째 이미지`}
+                fill
+                className="object-cover"
+                priority={i === 0}
+              />
+            )}
           </div>
         ))}
 
@@ -99,7 +121,7 @@ export function ProjectSlider({ images, title }: Props) {
           ref={thumbsRef}
           className="flex gap-2 mt-2 overflow-x-auto pb-1 scrollbar-hide"
         >
-          {images.map((src, i) => (
+          {images.map((image, i) => (
             <button
               key={i}
               onClick={() => setCurrent(i)}
@@ -110,7 +132,7 @@ export function ProjectSlider({ images, title }: Props) {
                   : "opacity-50 hover:opacity-80"
               }`}
             >
-              <Image src={src} alt={`${title} ${i + 1}번째 썸네일`} fill className="object-cover" />
+              <Image src={image.thumb} alt={`${title} ${i + 1}번째 썸네일`} fill className="object-cover" />
             </button>
           ))}
         </div>

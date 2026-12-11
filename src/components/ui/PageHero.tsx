@@ -11,7 +11,7 @@ export function PageHero({ titleEn, titleKo, description }: PageHeroProps) {
     <section className="relative flex items-end min-h-[40vh] md:min-h-[50vh] overflow-hidden">
       {/* 배경 이미지 */}
       <Image
-        src="/images/placeholder/page-hero.png"
+        src="/images/placeholder/page-hero.jpg"
         alt="진우건설 시공현장 배경"
         fill
         className="object-cover"
