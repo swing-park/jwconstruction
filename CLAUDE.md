@@ -17,6 +17,7 @@
 - **백엔드 없음** — 서버/DB/API 라우트 만들지 말 것
 - **문의 폼: Tally 임베드** (formId: zxLo4E)
 - 콘텐츠 데이터는 `src/data/*.ts` 파일로 관리
+- **이미지는 미리 줄여서 `public/`에 둔다** — Vercel 이미지 최적화는 쓰지 않음(`next.config.mjs`의 `unoptimized`). Hobby 플랜 월 한도를 넘으면 402로 이미지가 깨지기 때문. 포트폴리오 사진은 `npm run images`로 변환
 
 ## 실제 디렉토리 구조
 
@@ -46,14 +47,14 @@ src/
       Nav.tsx                   # DesktopNav — 포트폴리오 드롭다운
       MobileMenu.tsx            # 햄버거 슬라이드 메뉴, "use client"
     ui/
-      PageHero.tsx              # 서브페이지 공통 히어로 (page-hero.png)
-      ProjectSlider.tsx         # 이미지 슬라이더 + 썸네일 페이지네이션, "use client"
+      PageHero.tsx              # 서브페이지 공통 히어로 (page-hero.jpg)
+      ProjectSlider.tsx         # 이미지 슬라이더 + 썸네일 페이지네이션, 보고 있는 사진과 앞뒤만 로드, "use client"
       SocialIcons.tsx           # 인스타/유튜브/네이버블로그 아이콘
     sections/
-      Hero.tsx                  # 메인 풀스크린 히어로 (hero.png)
+      Hero.tsx                  # 메인 풀스크린 히어로 (hero.jpg)
       Philosophy.tsx            # 메인 브랜드 철학 (philosophy.jpg)
       ServiceGrid.tsx           # 메인 서비스 카드 3종 (next/image)
-      CtaBanner.tsx             # 다크 CTA 배너 (contact-section.png)
+      CtaBanner.tsx             # 다크 CTA 배너 (contact-section.jpg)
       AboutPhilosophy.tsx       # 회사소개 — 이미지 + 철학 본문
       AboutStrengths.tsx        # 회사소개 — 강점 카드 4종
       ProcessTimeline.tsx       # 진행과정 — 7단계 타임라인
@@ -65,28 +66,31 @@ src/
   data/
     site.ts                     # 회사 정보 (상호/연락처/주소/소셜/지점/Tally)
     services.ts                 # 서비스 카테고리 3종
-    projects.ts                 # 포트폴리오 사례 (카테고리별 분리 배열 + getProjectImages)
+    projects.ts                 # 포트폴리오 사례 (카테고리별 분리 배열 + getProjectImages / getProjectCover)
+    portfolio-images.json       # 사례별 사진 목록·크기 — npm run images가 생성 (직접 수정 금지)
     process.ts                  # 진행 과정 7단계
     about.ts                    # 회사소개 강점 4종 + 철학 본문
+
+scripts/
+  optimize-images.mjs           # 포트폴리오 사진 변환 + portfolio-images.json 생성 (npm run images)
 
 public/
   llms.txt                      # AI 크롤러용 구조화 정보 (llms.txt 표준)
   images/
     hero/
-      hero.png                  # 메인 히어로 배경
+      hero.jpg                  # 메인 히어로 배경
       ogImg.png                 # SNS 공유용 OG 이미지 (1200×630)
     about/
       philosophy.jpg            # 브랜드 철학·회사소개 이미지
     placeholder/
-      page-hero.png             # 서브페이지 PageHero 배경
-      contact-section.png       # CtaBanner 배경
-      service-residential.png   # 서비스 카드 썸네일
-      service-commercial.png
-      service-maintenance.png
+      page-hero.jpg             # 서브페이지 PageHero 배경
+      contact-section.jpg       # CtaBanner 배경
+      service-residential.jpg   # 서비스 카드 썸네일
+      service-commercial.jpg
+      service-maintenance.jpg
     portfolio/
-      residential/{id}/1.jpg ~ N.jpg
-      commercial/{id}/1.jpg  ~ N.jpg
-      maintenance/{id}/1.jpg ~ N.jpg
+      {category}/{id}/1.jpg ~ N.jpg        # 본 이미지 (긴 변 1920px) — npm run images가 생성
+      {category}/{id}/thumb/1.jpg ~ N.jpg  # 썸네일 (긴 변 800px)
     logos/
       logo-dark.svg             # 헤더·푸터 로고
       logo-white.svg
@@ -109,17 +113,31 @@ public/
 
 ## 포트폴리오 이미지 규칙
 
+원본 사진은 `public/`에 바로 넣지 않는다. 레포 밖 폴더에 두고 스크립트로 변환한다.
+
+1. 원본을 `<원본 폴더>/{category}/{id}/`에 넣는다 (예: `~/원본/residential/res-037/`). 파일 이름을 자연 정렬한 순서가 사진 순서가 된다
+2. `npm run images -- ~/원본/residential/res-037` 실행
+   - `public/images/portfolio/{category}/{id}/1.jpg ~ N.jpg`(긴 변 1920px)와 `thumb/`(긴 변 800px)를 만든다
+   - 사진 방향(EXIF 회전)을 바로잡고 위치(GPS) 등 메타데이터를 모두 지운다
+   - `src/data/portfolio-images.json`(사진 목록·크기)을 갱신한다. 사진 수를 손으로 적지 않는다
+3. `projects.ts`에 사례를 추가하고 대표 사진 번호를 `cover`에 적는다
+
 ```ts
 // projects.ts에서
 {
-  id: "res-002",
+  id: "res-037",
   category: "residential",
-  thumbnail: "/images/portfolio/residential/res-002/1.jpg",
-  imageCount: 5,  // → 1.jpg ~ 5.jpg 자동 생성
+  title: "...",
+  description: "...",
+  cover: 4,  // 4.jpg가 목록 카드·SNS 공유 이미지
 }
 ```
 
-이미지 파일 위치: `public/images/portfolio/{category}/{id}/1.jpg`, `2.jpg` ...
+- 사진을 빼거나 순서를 바꾸려면 원본 폴더를 고친 뒤 같은 명령을 다시 실행한다 (그 사례 폴더를 새로 만든다)
+- `npm run images`만 실행하면 변환 없이 이미지 목록만 다시 만든다
+- 목록에 없는 사례나 없는 `cover` 번호가 있으면 빌드가 실패한다 (깨진 이미지가 배포되지 않게)
+- HEIC는 지원하지 않는다. JPG로 바꿔서 넣는다
+- 히어로·서비스 카드 같은 사이트 이미지도 긴 변 1920px 이하 JPG로 줄여서 넣는다 (원본이 그대로 방문자에게 나가므로)
 
 ## 코딩 규칙
 
@@ -141,6 +159,7 @@ mobile-first. 기본=모바일, `md:`=태블릿, `lg:`=PC
 - 백엔드 코드(API 라우트, DB 연결) 작성 금지
 - 자체 폼 제출/이메일 발송 로직 작성 금지 (Tally가 처리)
 - `.env`, 배포 설정 임의 수정 금지
+- 원본 사진을 `public/`에 바로 넣지 말 것 — 반드시 `npm run images`로 변환
 
 ## 명령어
 
@@ -148,6 +167,7 @@ mobile-first. 기본=모바일, `md:`=태블릿, `lg:`=PC
 - 빌드: `npm run build`
 - 린트: `npm run lint`
 - 타입체크: `npx tsc --noEmit`
+- 사진 변환·이미지 목록 갱신: `npm run images -- <원본 폴더>`
 
 ## 현재 진행 상태 (배포 완료)
 
@@ -213,7 +233,7 @@ mobile-first. 기본=모바일, `md:`=태블릿, `lg:`=PC
 - [x] `layout.tsx` — `metadataBase`, JSON-LD LocalBusiness 스키마 (서울·경기·인천 `areaServed`)
 - [x] 전역 `keywords` — 인테리어·리모델링·주거인테리어·공간디자인·공간설계·지역 키워드 포함
 - [x] 기본 `og:image` — `/images/hero/ogImg.png` (1200×630)
-- [x] 페이지별 `og:image` — 회사소개·포트폴리오 목록 3종·포트폴리오 상세(thumbnail)
+- [x] 페이지별 `og:image` — 회사소개·포트폴리오 목록 3종·포트폴리오 상세(대표 사진 cover)
 - [x] 전 페이지 description — 서울·경기·인천 전 지역 시공 키워드 반영
 - [x] 포트폴리오 상세 description — 160자 정리, `\n` 제거
 - [x] `ProjectSlider` — 메인 이미지 alt 텍스트 보강
