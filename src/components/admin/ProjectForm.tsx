@@ -8,6 +8,7 @@ import type { Project } from "@/data/projects";
 import type { ServiceSlug } from "@/data/services";
 import { createUploadTargets, deleteProject, saveProject } from "@/app/admin/actions";
 import { prepareImage } from "@/lib/prepare-image";
+import { parseYouTubeUrl, youTubeThumbnail } from "@/lib/youtube";
 import { moveItem, useSortable } from "./useSortable";
 
 const CATEGORY_OPTIONS: { value: ServiceSlug; label: string }[] = [
@@ -39,6 +40,7 @@ export function ProjectForm({ project }: { project: Project }) {
   const [size, setSize] = useState(project.size ?? "");
   const [location, setLocation] = useState(project.location ?? "");
   const [description, setDescription] = useState(project.description);
+  const [videoUrl, setVideoUrl] = useState(project.videoUrl ?? "");
   const [photos, setPhotos] = useState<string[]>(project.photos);
   const [cover, setCover] = useState(project.cover);
   const [dirty, setDirty] = useState(false);
@@ -127,6 +129,7 @@ export function ProjectForm({ project }: { project: Project }) {
         description,
         photos,
         cover,
+        videoUrl,
       });
       if (result.ok) {
         setDirty(false);
@@ -240,6 +243,36 @@ export function ProjectForm({ project }: { project: Project }) {
             className={`${inputClass} py-3 leading-relaxed`}
           />
         </label>
+        <div>
+          <label className="block">
+            <span className="block text-xs text-brand-muted mb-1.5">
+              시공 완료 영상 (선택) — 유튜브에서 “공유 → 링크 복사”한 주소
+            </span>
+            <input
+              value={videoUrl}
+              onChange={(e) => (setVideoUrl(e.target.value), touch())}
+              placeholder="https://youtu.be/..."
+              inputMode="url"
+              className={inputClass}
+            />
+          </label>
+          {videoUrl.trim() &&
+            (() => {
+              const video = parseYouTubeUrl(videoUrl);
+              return video ? (
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="relative w-28 aspect-video rounded overflow-hidden bg-black flex-shrink-0">
+                    <Image src={youTubeThumbnail(video.id)} alt="" fill unoptimized className="object-cover" />
+                  </div>
+                  <p className="text-xs text-brand-teal">
+                    {video.isShort ? "쇼츠(세로) 영상" : "영상"}이 상세페이지 설명 위에 표시돼요.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-red-600">유튜브 영상 링크가 아니에요.</p>
+              );
+            })()}
+        </div>
       </section>
 
       {/* 사진 */}

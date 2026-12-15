@@ -58,6 +58,7 @@ src/
       MobileMenu.tsx            # 햄버거 슬라이드 메뉴, "use client"
     ui/
       PageHero.tsx              # 서브페이지 공통 히어로 (page-hero.jpg)
+      ProjectVideo.tsx          # 시공 완료 영상 (유튜브, 클릭 시 재생), "use client"
       ProjectSlider.tsx         # 이미지 슬라이더 + 썸네일 페이지네이션, 보고 있는 사진과 앞뒤만 로드, "use client"
       SocialIcons.tsx           # 인스타/유튜브/네이버블로그 아이콘
     sections/
@@ -79,6 +80,7 @@ src/
     r2.ts                       # R2 업로드 서명 URL·삭제
     auth.ts                     # 어드민 세션 서명/검증
     prepare-image.ts            # (브라우저) 업로드 전 회전 보정·2560px 축소·GPS 제거
+    youtube.ts                  # 유튜브 링크 → 영상 ID·쇼츠 여부, 썸네일·임베드 주소
   components/admin/             # 어드민 UI (LoginForm, ProjectList, ProjectForm, useSortable)
 
   data/
@@ -123,6 +125,7 @@ R2 버킷 (키 = 사이트 경로에서 맨 앞 "/" 뺀 것)
 - 사진 순서는 끌어서 놓기/화살표, ★로 대표 사진(목록 카드·SNS 공유)
 - **"저장"을 눌러야 사이트에 반영**된다. 저장 시 빠진 사진은 R2에서도 지운다
 - 사진이 한 장도 없는 사례는 사이트에 안 보인다 (작성 중 초안처럼 쓸 수 있음)
+- **시공 완료 영상(선택)**: 편집 화면에 유튜브 링크를 넣으면 상세페이지 설명 위에 영상이 나온다. 일반 영상은 가로(16:9), 쇼츠는 세로(9:16). 처음엔 썸네일만 보이고 재생을 눌러야 유튜브 플레이어를 불러온다(`src/components/ui/ProjectVideo.tsx`, 링크 해석 `src/lib/youtube.ts`). 영상 파일은 올리지 않는다
 - 목록 순서는 목록 화면에서 바꾸고 "순서 저장"
 - 방문자에게는 Cloudflare가 800px/1920px로 줄이고 AVIF/WebP로 내보낸다. 무료 변환 한도는 월 5,000건이라 크기 단계(`src/lib/image.ts`의 `WIDTHS`, `next.config.mjs`의 `deviceSizes`)를 늘리지 말 것
 - 사이트 이미지(히어로·서비스 카드 등)는 R2 대시보드에서 같은 경로로 교체한다 (교체 후 Cloudflare 캐시 퍼지)

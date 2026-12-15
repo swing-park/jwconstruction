@@ -13,6 +13,7 @@ import {
   verifySessionToken,
 } from "@/lib/auth";
 import { PROJECTS_TAG } from "@/data/projects";
+import { parseYouTubeUrl } from "@/lib/youtube";
 import type { ServiceSlug } from "@/data/services";
 
 const CATEGORIES: ServiceSlug[] = ["residential", "commercial", "maintenance"];
@@ -109,6 +110,7 @@ export interface ProjectInput {
   description: string;
   photos: string[];
   cover: string;
+  videoUrl: string;
 }
 
 export async function saveProject(input: ProjectInput): Promise<ActionResult> {
@@ -122,6 +124,10 @@ export async function saveProject(input: ProjectInput): Promise<ActionResult> {
       return { ok: false, error: "사진 경로가 올바르지 않습니다." };
     }
     const cover = input.photos.includes(input.cover) ? input.cover : (input.photos[0] ?? null);
+    const videoUrl = input.videoUrl.trim();
+    if (videoUrl && !parseYouTubeUrl(videoUrl)) {
+      return { ok: false, error: "유튜브 영상 링크가 아니에요. 유튜브에서 '공유 → 링크 복사'한 주소를 넣어 주세요." };
+    }
 
     const [old] = await d1Query<{ category: ServiceSlug; photos: string }>(
       "SELECT category, photos FROM projects WHERE id = ?",
@@ -131,7 +137,7 @@ export async function saveProject(input: ProjectInput): Promise<ActionResult> {
 
     await d1Query(
       `UPDATE projects SET category = ?, title = ?, size = ?, location = ?, description = ?,
-         photos = ?, cover = ?, updated_at = datetime('now') WHERE id = ?`,
+         photos = ?, cover = ?, video_url = ?, updated_at = datetime('now') WHERE id = ?`,
       [
         input.category,
         title,
@@ -140,6 +146,7 @@ export async function saveProject(input: ProjectInput): Promise<ActionResult> {
         input.description.replace(/\r\n/g, "\n").trim(),
         JSON.stringify(input.photos),
         cover,
+        videoUrl || null,
         input.id,
       ],
     );

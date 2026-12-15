@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Project } from "@/data/projects";
 import type { ServiceSlug } from "@/data/services";
 import { ProjectSlider } from "@/components/ui/ProjectSlider";
+import { ProjectVideo } from "@/components/ui/ProjectVideo";
 import { CtaBanner } from "./CtaBanner";
 
 const categoryMeta: Record<ServiceSlug, { label: string; href: string }> = {
@@ -63,6 +64,13 @@ export function ProjectDetail({ project }: Props) {
 
           {/* 설명 — \n 줄바꿈 지원 */}
           <div className="mt-10 pt-10 border-t border-brand-border">
+            {/* 시공 완료 영상 (유튜브 링크가 있을 때만) */}
+            {project.videoUrl && (
+              <div className="mb-10">
+                <p className="text-[10px] tracking-[0.2em] text-brand-teal uppercase mb-3">Completion Video</p>
+                <ProjectVideo url={project.videoUrl} title={project.title} />
+              </div>
+            )}
             <p className="text-[15px] md:text-base text-brand-body leading-loose whitespace-pre-line mb-8">
               {project.description}
             </p>

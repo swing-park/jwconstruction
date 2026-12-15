@@ -15,6 +15,7 @@ export interface Project {
   description: string;
   photos: string[]; // 사진 경로 (/images/portfolio/...), 순서 = 표시 순서
   cover: string; // 대표 사진 경로 (목록 카드·SNS 공유 이미지)
+  videoUrl?: string; // 시공 완료 영상 유튜브 링크 (선택)
   sortOrder: number;
 }
 
@@ -29,6 +30,7 @@ interface ProjectRow {
   description: string;
   photos: string;
   cover: string | null;
+  video_url: string | null;
   sort_order: number;
 }
 
@@ -43,6 +45,7 @@ function toProject(row: ProjectRow): Project {
     description: row.description,
     photos,
     cover: row.cover && photos.includes(row.cover) ? row.cover : (photos[0] ?? ""),
+    videoUrl: row.video_url ?? undefined,
     sortOrder: row.sort_order,
   };
 }
