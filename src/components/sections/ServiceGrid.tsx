@@ -30,6 +30,7 @@ export function ServiceGrid() {
                   src={service.thumbnail}
                   alt={service.title}
                   fill
+                  sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                 />
                 <div className="absolute inset-0 bg-brand-teal/0 group-hover:bg-brand-teal/15 transition-colors duration-300" />

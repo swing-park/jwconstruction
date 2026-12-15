@@ -2,10 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
-import type { ProjectImage } from "@/data/projects";
 
 interface Props {
-  images: ProjectImage[];
+  images: string[]; // 사진 경로 (/images/portfolio/...)
   title: string;
 }
 
@@ -73,9 +72,10 @@ export function ProjectSlider({ images, title }: Props) {
           >
             {loaded.has(i) && (
               <Image
-                src={image.src}
+                src={image}
                 alt={`${title} 시공사례 ${i + 1}번째 이미지`}
                 fill
+                sizes="(min-width: 896px) 896px, 100vw"
                 className="object-cover"
                 priority={i === 0}
               />
@@ -132,7 +132,7 @@ export function ProjectSlider({ images, title }: Props) {
                   : "opacity-50 hover:opacity-80"
               }`}
             >
-              <Image src={image.thumb} alt={`${title} ${i + 1}번째 썸네일`} fill className="object-cover" />
+              <Image src={image} alt={`${title} ${i + 1}번째 썸네일`} fill sizes="96px" className="object-cover" />
             </button>
           ))}
         </div>

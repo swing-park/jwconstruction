@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Project, getProjectImages } from "@/data/projects";
+import type { Project } from "@/data/projects";
 import type { ServiceSlug } from "@/data/services";
 import { ProjectSlider } from "@/components/ui/ProjectSlider";
 import { CtaBanner } from "./CtaBanner";
@@ -16,7 +16,6 @@ interface Props {
 
 export function ProjectDetail({ project }: Props) {
   const meta = categoryMeta[project.category];
-  const images = getProjectImages(project);
 
   return (
     <>
@@ -60,7 +59,7 @@ export function ProjectDetail({ project }: Props) {
           </div>
 
           {/* 이미지 슬라이더 */}
-          <ProjectSlider images={images} title={project.title} />
+          <ProjectSlider images={project.photos} title={project.title} />
 
           {/* 설명 — \n 줄바꿈 지원 */}
           <div className="mt-10 pt-10 border-t border-brand-border">

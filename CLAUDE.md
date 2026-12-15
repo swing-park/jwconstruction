@@ -5,7 +5,7 @@
 
 ## 프로젝트 개요
 
-진우건설(JW CONSTRUCTION) 홈페이지. 회사 소개·진행과정·포트폴리오(시공 사례) 전시 + 문의 유도가 목적인 **정적 브로슈어형 사이트**.
+진우건설(JW CONSTRUCTION) 홈페이지. 회사 소개·진행과정·포트폴리오(시공 사례) 전시 + 문의 유도가 목적인 브로슈어형 사이트. 포트폴리오는 `/admin`에서 관리한다.
 슬로건: **경험이 빚은 공간, 진심이 담긴 마무리**
 
 ## 기술 스택
@@ -14,19 +14,29 @@
 - **TypeScript** — strict 모드
 - **Tailwind CSS** — 스타일링, 디자인 토큰은 `tailwind.config.ts`에 정의
 - **배포: Vercel** (`jwconstruction.co.kr`)
-- **백엔드 없음** — 서버/DB/API 라우트 만들지 말 것
+- **포트폴리오 데이터: Cloudflare D1** (`jwconstruction` DB, `projects` 테이블) — Vercel에서 REST API로 조회(`src/lib/d1.ts`). 공개 페이지는 캐시(태그 `projects`)된 정적 페이지이고, 어드민에서 저장하면 `revalidateTag`로 바로 갱신
+- **어드민: `/admin`** — 비밀번호 하나(`ADMIN_PASSWORD`) + 서명 쿠키(`src/lib/auth.ts`, `src/middleware.ts`). 서버 액션(`src/app/admin/actions.ts`)으로 저장·삭제·순서 변경. 사진은 서명 URL로 브라우저에서 R2에 바로 업로드(`src/lib/r2.ts`, aws4fetch)
+- 환경변수는 `.env.example` 참고 (Vercel에도 같은 값)
 - **문의 폼: Tally 임베드** (formId: zxLo4E)
-- 콘텐츠 데이터는 `src/data/*.ts` 파일로 관리
-- **이미지는 미리 줄여서 `public/`에 둔다** — Vercel 이미지 최적화는 쓰지 않음(`next.config.mjs`의 `unoptimized`). Hobby 플랜 월 한도를 넘으면 402로 이미지가 깨지기 때문. 포트폴리오 사진은 `npm run images`로 변환
+- 회사 정보·서비스·진행과정 등은 `src/data/*.ts` 파일, 포트폴리오만 D1
+- **사진은 Cloudflare R2에 둔다** (`https://img.jwconstruction.co.kr`) — `next/image` 커스텀 로더(`src/lib/image.ts`)가 Cloudflare Image Transformations 주소(`/cdn-cgi/image/...`)로 바꿔서 크기를 줄이고 AVIF/WebP로 내보낸다. Vercel 이미지 최적화는 쓰지 않음(Hobby 한도 초과 시 402). 로고 SVG는 `public/`, 파비콘은 `src/app/favicon.ico`
 
 ## 실제 디렉토리 구조
 
 ```
 src/
+  middleware.ts                 # /admin 로그인 확인
   app/
-    layout.tsx                  # 공통 레이아웃 — Header + Footer, lang="ko"
-    page.tsx                    # 메인 (/)
-    not-found.tsx               # 404
+    layout.tsx                  # 루트 — html/body, 전역 metadata, JSON-LD
+    not-found.tsx               # 404 (Header·Footer 직접 포함)
+    admin/                      # 어드민 (사이트 Header·Footer 없음, noindex)
+      actions.ts                # 서버 액션 — 로그인·사례 저장/삭제/순서·업로드 URL
+      login/page.tsx
+      page.tsx                  # 카테고리별 사례 목록 + 순서 변경 + 새 사례
+      projects/[id]/page.tsx    # 사례 편집 (정보·사진)
+    (site)/                     # 공개 사이트 (URL에는 안 나타남)
+      layout.tsx                # Header + Footer
+    page.tsx                    # 메인 (/)  ← (site) 안
     sitemap.ts                  # /sitemap.xml 자동 생성
     robots.ts                   # /robots.txt 자동 생성
     globals.css                 # Pretendard 폰트, 베이스 스타일
@@ -63,39 +73,33 @@ src/
       LocationInfo.tsx          # 오시는 길 — 네이버 지도 iframe + 정보
       ContactSection.tsx        # 상담 문의 — Tally iframe + 연락처
 
+  lib/
+    image.ts                    # R2 이미지 주소(imageUrl) + next/image 커스텀 로더 — 크기는 800/1920 두 단계만
+    d1.ts                       # D1 REST 클라이언트 (tags 주면 캐시)
+    r2.ts                       # R2 업로드 서명 URL·삭제
+    auth.ts                     # 어드민 세션 서명/검증
+    prepare-image.ts            # (브라우저) 업로드 전 회전 보정·2560px 축소·GPS 제거
+  components/admin/             # 어드민 UI (LoginForm, ProjectList, ProjectForm, useSortable)
+
   data/
     site.ts                     # 회사 정보 (상호/연락처/주소/소셜/지점/Tally)
     services.ts                 # 서비스 카테고리 3종
-    projects.ts                 # 포트폴리오 사례 (카테고리별 분리 배열 + getProjectImages / getProjectCover)
-    portfolio-images.json       # 사례별 사진 목록·크기 — npm run images가 생성 (직접 수정 금지)
+    projects.ts                 # 포트폴리오 조회 — getProjects(공개·캐시) / fetchProjectsFresh(어드민)
     process.ts                  # 진행 과정 7단계
     about.ts                    # 회사소개 강점 4종 + 철학 본문
 
-scripts/
-  optimize-images.mjs           # 포트폴리오 사진 변환 + portfolio-images.json 생성 (npm run images)
+db/
+  schema.sql                    # D1 projects 테이블 (DB를 새로 만들 때만)
 
 public/
   llms.txt                      # AI 크롤러용 구조화 정보 (llms.txt 표준)
-  images/
-    hero/
-      hero.jpg                  # 메인 히어로 배경
-      ogImg.png                 # SNS 공유용 OG 이미지 (1200×630)
-    about/
-      philosophy.jpg            # 브랜드 철학·회사소개 이미지
-    placeholder/
-      page-hero.jpg             # 서브페이지 PageHero 배경
-      contact-section.jpg       # CtaBanner 배경
-      service-residential.jpg   # 서비스 카드 썸네일
-      service-commercial.jpg
-      service-maintenance.jpg
-    portfolio/
-      {category}/{id}/1.jpg ~ N.jpg        # 본 이미지 (긴 변 1920px) — npm run images가 생성
-      {category}/{id}/thumb/1.jpg ~ N.jpg  # 썸네일 (긴 변 800px)
-    logos/
-      logo-dark.svg             # 헤더·푸터 로고
-      logo-white.svg
-      logo.svg
-      favicon.ico
+  images/logos/logo-dark.svg    # 헤더·푸터 로고 (사진 외 유일한 public 이미지)
+
+R2 버킷 (키 = 사이트 경로에서 맨 앞 "/" 뺀 것)
+  images/hero/hero.jpg, ogImg.png
+  images/about/philosophy.jpg
+  images/placeholder/page-hero.jpg, contact-section.jpg, service-*.jpg
+  images/portfolio/{category}/{id}/1.jpg ~ N.jpg
 ```
 
 ## 콘텐츠 수정 가이드
@@ -104,47 +108,31 @@ public/
 | --------------------------- | -------------------------------------------------------------- |
 | `src/data/site.ts`          | 회사명·전화·이메일·주소·영업시간·사업자번호·소셜링크·Tally폼ID |
 | `src/data/services.ts`      | 서비스 카드 설명·썸네일 경로                                   |
-| `src/data/projects.ts`      | 포트폴리오 사례 추가/수정 (카테고리별 배열)                    |
+| `/admin`                    | 포트폴리오 사례 추가/수정/삭제·사진·순서 (코드 수정 없음)       |
 | `src/data/process.ts`       | 진행 과정 단계 문구                                            |
 | `src/data/about.ts`         | 회사 철학 본문·강점 카드 내용                                  |
 | `src/app/layout.tsx`        | 전역 metadata (title·description·keywords·og:image·JSON-LD)   |
 | `public/llms.txt`           | AI 크롤러용 회사 정보 (서비스·지역·연락처·링크)                |
 | `src/app/for-ai/page.tsx`   | AI 추천 가이드 페이지 내용                                     |
 
-## 포트폴리오 이미지 규칙
+## 포트폴리오 관리 (어드민)
 
-원본 사진은 `public/`에 바로 넣지 않는다. 레포 밖 폴더에 두고 스크립트로 변환한다.
+`https://jwconstruction.co.kr/admin` → 비밀번호 로그인 → 카테고리 탭 → "+ 새 사례" 또는 편집
 
-1. 원본을 `<원본 폴더>/{category}/{id}/`에 넣는다 (예: `~/원본/residential/res-037/`). 파일 이름을 자연 정렬한 순서가 사진 순서가 된다
-2. `npm run images -- ~/원본/residential/res-037` 실행
-   - `public/images/portfolio/{category}/{id}/1.jpg ~ N.jpg`(긴 변 1920px)와 `thumb/`(긴 변 800px)를 만든다
-   - 사진 방향(EXIF 회전)을 바로잡고 위치(GPS) 등 메타데이터를 모두 지운다
-   - `src/data/portfolio-images.json`(사진 목록·크기)을 갱신한다. 사진 수를 손으로 적지 않는다
-3. `projects.ts`에 사례를 추가하고 대표 사진 번호를 `cover`에 적는다
-
-```ts
-// projects.ts에서
-{
-  id: "res-037",
-  category: "residential",
-  title: "...",
-  description: "...",
-  cover: 4,  // 4.jpg가 목록 카드·SNS 공유 이미지
-}
-```
-
-- 사진을 빼거나 순서를 바꾸려면 원본 폴더를 고친 뒤 같은 명령을 다시 실행한다 (그 사례 폴더를 새로 만든다)
-- `npm run images`만 실행하면 변환 없이 이미지 목록만 다시 만든다
-- 목록에 없는 사례나 없는 `cover` 번호가 있으면 빌드가 실패한다 (깨진 이미지가 배포되지 않게)
-- HEIC는 지원하지 않는다. JPG로 바꿔서 넣는다
-- 히어로·서비스 카드 같은 사이트 이미지도 긴 변 1920px 이하 JPG로 줄여서 넣는다 (원본이 그대로 방문자에게 나가므로)
+- 사진은 편집 화면에서 올린다. 브라우저에서 회전 보정·2560px 축소·**위치(GPS) 제거** 후 R2 `images/portfolio/{category}/{id}/{무작위}.jpg`로 바로 업로드
+- 사진 순서는 끌어서 놓기/화살표, ★로 대표 사진(목록 카드·SNS 공유)
+- **"저장"을 눌러야 사이트에 반영**된다. 저장 시 빠진 사진은 R2에서도 지운다
+- 사진이 한 장도 없는 사례는 사이트에 안 보인다 (작성 중 초안처럼 쓸 수 있음)
+- 목록 순서는 목록 화면에서 바꾸고 "순서 저장"
+- 방문자에게는 Cloudflare가 800px/1920px로 줄이고 AVIF/WebP로 내보낸다. 무료 변환 한도는 월 5,000건이라 크기 단계(`src/lib/image.ts`의 `WIDTHS`, `next.config.mjs`의 `deviceSizes`)를 늘리지 말 것
+- 사이트 이미지(히어로·서비스 카드 등)는 R2 대시보드에서 같은 경로로 교체한다 (교체 후 Cloudflare 캐시 퍼지)
 
 ## 코딩 규칙
 
 - 컴포넌트: 함수형 + named export. PascalCase
 - 기본은 **서버 컴포넌트**. 인터랙션 필요한 곳만 `"use client"`
 - 스타일은 Tailwind 유틸리티 우선
-- 이미지는 반드시 `next/image` 사용
+- 이미지는 반드시 `next/image` 사용 (src는 `/images/...` 경로 그대로 — 로더가 R2 주소로 바꿈). metadata의 og:image처럼 절대 주소가 필요하면 `imageUrl()` 사용
 - UI 텍스트·주석은 한국어
 - 콘텐츠는 `src/data/`에서 import. `any` 금지
 - 새 페이지를 만들면 metadata에 `alternates: { canonical: "/경로" }`를 넣는다 (vercel.app 주소 중복 노출 방지)
@@ -157,18 +145,18 @@ mobile-first. 기본=모바일, `md:`=태블릿, `lg:`=PC
 ## 하지 말 것
 
 - 임의로 라이브러리 추가 금지 — 먼저 사용자에게 물어볼 것
-- 백엔드 코드(API 라우트, DB 연결) 작성 금지
+- 어드민 외의 백엔드(API 라우트, 다른 DB) 추가 금지 — 데이터는 D1 하나로
 - 자체 폼 제출/이메일 발송 로직 작성 금지 (Tally가 처리)
 - `.env`, 배포 설정 임의 수정 금지
-- 원본 사진을 `public/`에 바로 넣지 말 것 — 반드시 `npm run images`로 변환
+- 사진을 `public/`에 넣지 말 것 — 어드민/R2로 올린다 (로고 SVG만 예외)
+- 공개 페이지에서 D1을 읽을 땐 반드시 `getProjects()`(캐시) 사용. 캐시 없는 조회(`fetchProjectsFresh`)는 어드민 전용 — 정적 페이지에서 쓰면 재생성 시 500 오류
 
 ## 명령어
 
-- 개발: `npm run dev`
+- 개발: `npm run dev` (`.env.local` 필요 — `.env.example` 참고)
 - 빌드: `npm run build`
 - 린트: `npm run lint`
 - 타입체크: `npx tsc --noEmit`
-- 사진 변환·이미지 목록 갱신: `npm run images -- <원본 폴더>`
 
 ## 현재 진행 상태 (배포 완료)
 

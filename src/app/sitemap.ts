@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/data/site";
-import { residentialProjects, commercialProjects, maintenanceProjects } from "@/data/projects";
+import { getProjects } from "@/data/projects";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = site.siteUrl;
   const now = new Date();
 
@@ -18,26 +18,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/for-ai`,                  priority: 0.5, changeFrequency: "monthly", lastModified: now },
   ];
 
-  const portfolioRoutes: MetadataRoute.Sitemap = [
-    ...residentialProjects.map((p) => ({
-      url: `${base}/portfolio/residential/${p.id}`,
-      priority: 0.7 as const,
-      changeFrequency: "monthly" as const,
-      lastModified: now,
-    })),
-    ...commercialProjects.map((p) => ({
-      url: `${base}/portfolio/commercial/${p.id}`,
-      priority: 0.7 as const,
-      changeFrequency: "monthly" as const,
-      lastModified: now,
-    })),
-    ...maintenanceProjects.map((p) => ({
-      url: `${base}/portfolio/maintenance/${p.id}`,
-      priority: 0.7 as const,
-      changeFrequency: "monthly" as const,
-      lastModified: now,
-    })),
-  ];
+  const portfolioRoutes: MetadataRoute.Sitemap = (await getProjects()).map((p) => ({
+    url: `${base}/portfolio/${p.category}/${p.id}`,
+    priority: 0.7,
+    changeFrequency: "monthly",
+    lastModified: now,
+  }));
 
   return [...staticRoutes, ...portfolioRoutes];
 }

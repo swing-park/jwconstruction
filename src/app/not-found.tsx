@@ -1,7 +1,12 @@
 import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
 
 export default function NotFound() {
   return (
+    <>
+    <Header />
+    <main className="flex-1 pt-16 lg:pt-20">
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="container-content text-center py-20">
         <p className="text-7xl md:text-9xl font-semibold text-brand-border mb-6 leading-none">
@@ -31,5 +36,8 @@ export default function NotFound() {
         </div>
       </div>
     </div>
+    </main>
+    <Footer />
+    </>
   );
 }

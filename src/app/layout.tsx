@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { site } from "@/data/site";
+import { imageUrl } from "@/lib/image";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.siteUrl),
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: "ko_KR",
     type: "website",
-    images: [{ url: "/images/hero/ogImg.png", width: 1200, height: 630, alt: "진우건설" }],
+    images: [{ url: imageUrl("/images/hero/ogImg.png"), width: 1200, height: 630, alt: "진우건설" }],
   },
 };
 
@@ -35,7 +34,7 @@ const jsonLd = {
   url: site.siteUrl,
   telephone: site.phone,
   email: site.email,
-  image: `${site.siteUrl}/images/hero/ogImg.png`,
+  image: imageUrl("/images/hero/ogImg.png"),
   address: {
     "@type": "PostalAddress",
     streetAddress: "덕릉로 791, 101호",
@@ -71,9 +70,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <Header />
-        <main className="flex-1 pt-16 lg:pt-20">{children}</main>
-        <Footer />
+        {children}
       </body>
     </html>
   );

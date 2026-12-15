@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { type Project, getProjectCover } from "@/data/projects";
+import type { Project } from "@/data/projects";
 
 interface Props {
   projects: Project[];
@@ -25,9 +25,10 @@ export function ProjectGrid({ projects }: Props) {
                 {/* 이미지 영역 */}
                 <div className="relative aspect-[4/3] bg-brand-offwhite overflow-hidden mb-4">
                   <Image
-                    src={getProjectCover(project).thumb}
+                    src={project.cover}
                     alt={project.title}
                     fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                     className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                   <div className="absolute inset-0 bg-brand-teal/0 group-hover:bg-brand-teal/25 transition-colors duration-300" />

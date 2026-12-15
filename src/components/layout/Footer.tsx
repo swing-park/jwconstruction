@@ -13,6 +13,7 @@ export function Footer() {
           <div>
             <Image
               src="/images/logos/logo-dark.svg"
+              unoptimized // 로고는 public/에 둔 작은 SVG라 R2를 거치지 않음
               alt="진우건설 로고"
               width={120}
               height={36}
