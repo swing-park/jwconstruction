@@ -137,6 +137,17 @@ R2 버킷 (키 = 사이트 경로에서 맨 앞 "/" 뺀 것)
 - 콘텐츠는 `src/data/`에서 import. `any` 금지
 - 새 페이지를 만들면 metadata에 `alternates: { canonical: "/경로" }`를 넣는다 (vercel.app 주소 중복 노출 방지)
 
+## 커밋 규칙
+
+- 커밋 메시지는 `feat:` / `fix:` / `docs:` / `chore:` 접두어 + 한국어 요약, 본문에 이유와 바뀐 점
+- **Claude가 작성하거나 도운 커밋은 메시지 맨 끝에 빈 줄 하나 두고 공동 작성자 줄을 넣는다** (GitHub에 Claude 공동 작성자로 표시됨)
+
+```
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+
+- 실제 사용 중인 모델 이름을 넣어도 된다 (예: `Claude Opus 5.5`). 이메일은 항상 `noreply@anthropic.com`
+
 ## 반응형 규칙
 
 mobile-first. 기본=모바일, `md:`=태블릿, `lg:`=PC
