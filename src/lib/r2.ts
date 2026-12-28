@@ -46,3 +46,29 @@ export async function deleteObject(path: string): Promise<void> {
     throw new Error(`[r2] 삭제 실패 ${path}: ${res.status}`);
   }
 }
+
+/** XML 응답에서 태그 값 꺼내기 (R2 목록 응답 전용, 단순 구조라 정규식으로 충분) */
+function xmlValues(xml: string, tag: string): string[] {
+  const unescape = (v: string) =>
+    v.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  return Array.from(xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g")), (m) => unescape(m[1]));
+}
+
+/** 폴더(prefix) 안에 있는 사진 경로 목록 — 예: "/images/portfolio/residential/res-036/" */
+export async function listObjects(prefixPath: string): Promise<string[]> {
+  const prefix = prefixPath.replace(/^\/+/, "");
+  const paths: string[] = [];
+  let token: string | undefined;
+  do {
+    const url = new URL(`https://${env("CLOUDFLARE_ACCOUNT_ID")}.r2.cloudflarestorage.com/${env("R2_BUCKET")}`);
+    url.searchParams.set("list-type", "2");
+    url.searchParams.set("prefix", prefix);
+    if (token) url.searchParams.set("continuation-token", token);
+    const res = await client().fetch(url, { method: "GET" });
+    if (!res.ok) throw new Error(`[r2] 목록 조회 실패 ${prefix}: ${res.status}`);
+    const xml = await res.text();
+    paths.push(...xmlValues(xml, "Key").map((key) => `/${key}`));
+    token = xmlValues(xml, "IsTruncated")[0] === "true" ? xmlValues(xml, "NextContinuationToken")[0] : undefined;
+  } while (token);
+  return paths;
+}

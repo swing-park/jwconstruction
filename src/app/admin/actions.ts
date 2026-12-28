@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { d1Query } from "@/lib/d1";
-import { deleteObject, presignUpload } from "@/lib/r2";
+import { deleteObject, listObjects, presignUpload } from "@/lib/r2";
 import {
   SESSION_COOKIE,
   SESSION_DAYS,
@@ -38,6 +38,16 @@ function refreshSite(category: ServiceSlug, id?: string) {
   revalidatePath(`/portfolio/${category}`);
   if (id) revalidatePath(`/portfolio/${category}/${id}`);
   revalidatePath("/sitemap.xml");
+}
+
+/**
+ * 사례 폴더에 실제로 있는 사진 목록 (R2)
+ * 사례 ID는 카테고리마다 접두어가 달라(res/com/mnt) 겹치지 않지만, 카테고리를 바꾼 사례는
+ * 예전 카테고리 폴더에도 사진이 있을 수 있어 세 폴더를 모두 본다
+ */
+async function listProjectObjects(id: string): Promise<string[]> {
+  const lists = await Promise.all(CATEGORIES.map((c) => listObjects(`/images/portfolio/${c}/${id}/`)));
+  return lists.flat();
 }
 
 /** R2 사진 삭제 — 실패한 것은 로그만 남긴다 (사이트에는 영향 없음) */
@@ -151,9 +161,17 @@ export async function saveProject(input: ProjectInput): Promise<ActionResult> {
       ],
     );
 
-    // 목록에서 뺀 사진은 R2에서도 지운다 (실패해도 저장은 된 상태라 기록만 남김)
-    const removed = (JSON.parse(old.photos) as string[]).filter((p) => !input.photos.includes(p));
-    await removeObjects(removed);
+    // 최종 사진 목록에 없는 파일은 R2에서도 지운다 — 저장 전에 올렸다가 뺀 사진,
+    // 저장하지 않고 나가서 남은 사진까지 사례 폴더를 직접 보고 정리한다 (실패해도 저장은 된 상태라 기록만 남김)
+    const keep = new Set(input.photos);
+    let stored: string[];
+    try {
+      stored = await listProjectObjects(input.id);
+    } catch (err) {
+      console.error("[admin] R2 목록 조회 실패, 이전에 저장된 사진 기준으로만 정리:", err);
+      stored = JSON.parse(old.photos) as string[];
+    }
+    await removeObjects(stored.filter((p) => !keep.has(p)));
 
     refreshSite(input.category, input.id);
     if (old.category !== input.category) refreshSite(old.category, input.id);
@@ -173,7 +191,13 @@ export async function deleteProject(id: string): Promise<ActionResult> {
     );
     if (!row) return { ok: true };
     await d1Query("DELETE FROM projects WHERE id = ?", [id]);
-    await removeObjects(JSON.parse(row.photos) as string[]);
+    // 저장된 사진 + 폴더에 남은 사진 모두 지운다
+    const saved = JSON.parse(row.photos) as string[];
+    const stored = await listProjectObjects(id).catch((err) => {
+      console.error("[admin] R2 목록 조회 실패:", err);
+      return [] as string[];
+    });
+    await removeObjects(Array.from(new Set([...saved, ...stored])));
     refreshSite(row.category, id);
     return { ok: true };
   } catch (err) {
